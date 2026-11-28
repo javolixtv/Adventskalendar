@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unser Adventskalender ♥</title>
+<style>
+:root{--rose:#f8c8d8;--pink:#e98aab;--deep:#b3476d;--gold:#d4af37;--silver:#c9ced6;--ink:#5a2a3c;--paper:#fff8fa}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Georgia,'Times New Roman',serif;color:var(--ink);
+background:linear-gradient(160deg,#ffe9f0,#fbd3e1 55%,#f6bfd3);padding:calc(70px + var(--bar,0px)) 14px 40px}
+canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:1}
+/* Lichterkette */
+.lights{position:fixed;top:var(--bar,0px);left:0;right:0;height:56px;display:flex;justify-content:space-around;z-index:2;pointer-events:none;
+border-top:2px solid var(--silver);border-radius:0 0 50% 50%/0 0 14px 14px}
+.lights i{width:12px;height:18px;border-radius:50% 50% 55% 55%;margin-top:6px;animation:glow 2.4s ease-in-out infinite}
+.lights i:nth-child(4n+1){background:#ffd86b;color:#ffd86b}.lights i:nth-child(4n+2){background:#fff;color:#fff}
+.lights i:nth-child(4n+3){background:#ff9ec0;color:#ff9ec0}.lights i:nth-child(4n){background:#e8e8f0;color:#e8e8f0}
+.lights i:nth-child(odd){animation-delay:-1.2s}.lights i:nth-child(3n){animation-delay:-.6s}
+@keyframes glow{0%,100%{opacity:.45;box-shadow:0 0 4px 1px currentColor}50%{opacity:1;box-shadow:0 0 14px 5px currentColor}}
+header{text-align:center;position:relative;z-index:3;margin-bottom:22px}
+h1{margin:0;font-weight:normal;font-size:clamp(1.8rem,5vw,3rem);color:var(--deep)}
+h1 span{color:var(--gold)}
+header p{margin:6px 0 0;font-style:italic}
+/* Grid */
+#grid{position:relative;z-index:3;max-width:960px;margin:0 auto;display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}
+@media(min-width:560px){#grid{grid-template-columns:repeat(4,1fr);gap:16px}}
+@media(min-width:900px){#grid{grid-template-columns:repeat(6,1fr)}}
+.door{position:relative;aspect-ratio:1;border:2px solid var(--gold);border-radius:16px;cursor:pointer;
+background:linear-gradient(145deg,#fff,#fde0ea);font:inherit;color:var(--deep);font-size:clamp(1.6rem,6vw,2.4rem);
+box-shadow:0 4px 12px rgba(179,71,109,.2);transition:transform .2s}
+.door:hover{transform:translateY(-3px) rotate(-1deg)}
+.door.locked{filter:grayscale(.5) opacity(.7)}.door.locked::after{content:"🔒";position:absolute;right:8px;bottom:6px;font-size:.9rem}
+.door.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);border:2px solid var(--deep);
+color:var(--deep);border-radius:8px;padding:2px 8px;font-size:.7rem;letter-spacing:1px;text-transform:uppercase;background:rgba(255,255,255,.85)}
+canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:99}
+button.big{width:100%;margin-top:14px;padding:14px;font-size:1.1rem;background:linear-gradient(135deg,var(--deep),var(--pink));box-shadow:0 4px 14px rgba(179,71,109,.4)}
+button.big:disabled{opacity:.75;cursor:default;background:var(--gold)}
+#adminbar{display:none;position:fixed;top:0;left:0;right:0;z-index:5;background:#5a2a3c;color:#fff;padding:8px;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:.8rem}
+#adminbar.on{display:flex}
+#adminbar button{padding:6px 10px;border:0;border-radius:6px;background:var(--pink);color:#fff;font:inherit;cursor:pointer}
+#editor{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(90,42,60,.6);padding:14px}
+#editor.open{display:flex}
+#editor .box{background:var(--paper);border:2px solid var(--gold);border-radius:12px;padding:20px;width:min(620px,100%);max-height:92vh;overflow:auto}
+#editor label{display:block;margin-top:10px;font-size:.85rem;color:var(--deep)}
+#editor textarea,#editor select,#editor input{width:100%;padding:8px;border:1px solid var(--pink);border-radius:8px;font:inherit;letter-spacing:0;text-align:left;background:#fff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:20px;z-index:40;opacity:0;pointer-events:none;transition:opacity .3s;font-size:.9rem;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+footer{position:relative;z-index:3;text-align:center;margin-top:30px}
+#adminBtn{background:none;border:0;color:var(--pink);opacity:.4;cursor:pointer;font-size:.8rem}
+/* Modal / Brief */
+#modal{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(90,42,60,.55);padding:14px}
+#modal.open{display:flex}
+.env{position:relative;width:min(560px,100%);max-height:92vh;perspective:1200px}
+.flap{position:absolute;top:0;left:0;right:0;height:60px;background:var(--pink);transform-origin:top;
+clip-path:polygon(0 0,100% 0,50% 100%);animation:flap .9s .1s forwards;z-index:2}
+@keyframes flap{to{transform:rotateX(180deg);opacity:0}}
+.letter{background:var(--paper);border:2px solid var(--gold);border-radius:12px;padding:30px 22px 22px;max-height:92vh;overflow:auto;
+animation:rise .8s .5s both;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+@keyframes rise{from{transform:translateY(40px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+.letter h2{margin:0 0 10px;color:var(--deep);font-weight:normal}
+.hint{white-space:pre-line;line-height:1.55;background:#fff;border-left:4px solid var(--pink);padding:10px 12px;border-radius:6px}
+.letter img{max-width:100%;border-radius:8px;margin-top:10px}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+input{flex:1;min-width:0;padding:10px;border:1px solid var(--pink);border-radius:8px;font-size:1rem;text-align:center;letter-spacing:4px}
+button.pri{padding:10px 16px;border:0;border-radius:8px;background:var(--deep);color:#fff;font:inherit;cursor:pointer}
+.err{color:#c0264f;min-height:1.2em;margin:6px 0 0;font-size:.9rem}
+.spruch{font-size:1.25rem;font-style:italic;text-align:center;color:var(--deep);margin:14px 0}
+details{margin-top:18px;border-top:1px dashed var(--silver);padding-top:10px;font-size:.92rem}
+summary{cursor:pointer;color:#8a6d1c}
+.x{position:absolute;right:8px;top:8px;z-index:3;background:none;border:0;font-size:1.6rem;cursor:pointer;color:var(--deep)}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="conf"></canvas>
+<div id="adminbar"></div>
+<div id="toast"></div>
+<div id="editor"><div class="box" id="edBox"></div></div>
+<div class="lights" id="lights"></div>
+<header><h1>Unser <span>Adventskalender</span> ♥</h1><p>24 kleine Geheimnisse, nur für dich</p></header>
+<main id="grid"></main>
+<footer><button id="adminBtn">Admin</button></footer>
+
+<div id="modal"><div class="env"><button class="x" id="close" aria-label="Schließen">×</button><div class="flap"></div><div class="letter" id="letter"></div></div></div>
+
+<script>
+// ===== KONFIGURATION =====
+const CREATOR_SECRET_CODE = "9988";
+const ADMIN_TEST_CODE = "2026";
+
+// ===== DATEN (h=Hinweis, r=Rätselbild, t=Tipps, l=Lösung, s=Spruch) =====
+// Datum = 2026-12-<Nr>
+const T = (a,b)=>["Tipp 1: "+a,"Tipp 2: "+b];
+const DEFAULT_DOORS = [
+{h:"Vier Räder tragen mich durch die Welt. Ich kenne viele unserer Gespräche, Musik und kleine Abenteuer. Doch heute bin ich mehr als nur ein Transportmittel.",t:T("Es fährt auf vier Rädern und begleitet uns unterwegs.","Schau im Auto nach – zum Beispiel im Handschuhfach oder im Kofferraum."),l:"Das Auto – Versteck: Im Handschuhfach oder im Kofferraum.",s:"Egal wohin die Fahrt geht – mit dir im Beifahrersitz ist jedes Ziel das beste."},
+{h:"Lies nicht nur, was ich schreibe. Manchmal steckt die Wahrheit ganz am Anfang.\n\nKleider machen Leute.\nLieblingsstücke hängen hier.\nEinige Dinge trägst du täglich.\nIrgendwo wartet etwas.",t:T("Schau dir jeweils den ersten Buchstaben jeder Zeile an.","Die Anfangsbuchstaben ergeben KLEI – ergänze im Kopf '...dung'. Such in einer Jacken- oder Hosentasche im Kleiderschrank."),l:"Kleiderschrank (K-L-E-I -> Kleidung) – Versteck: In einer Jacken- oder Hosentasche im Kleiderschrank.",s:"Du siehst in allem einfach toll aus – und noch schöner ist es, dich an meiner Seite zu haben."},
+{h:"Ich bin kein Kühlschrank, doch ich halte Dinge frisch. Ich bin kein Restaurant, doch hier entsteht Genuss. Wo bin ich?",t:T("Es hat mit Essen und Vorräten zu tun.","Schau in der Küche im Vorratsschrank – zwischen den Vorräten oder in einer Keksdose."),l:"Küche / Vorratsschrank – Versteck: Zwischen den Vorräten oder in einer Keksdose.",s:"Mit dir schmeckt einfach jeder Moment im Leben noch ein Stück besser."},
+{h:"Drei Wege liegen vor dir, aber nur einer führt zum Ziel. Lies genau:\n1. Wo es kalt ist, findest du nichts.\n2. Wo es laut ist, bist du falsch.\n3. Wo du dich entspannst, bist du richtig.",t:T("Punkt 3 gibt dir den entscheidenden Hinweis auf deinen Ruheplatz.","Schau im Wohnzimmer – genauer gesagt unter einem Sofakissen."),l:"Wohnzimmer / Sofa – Versteck: Unter einem Sofakissen.",s:"Nirgendwo entspanne ich mich so gern wie neben dir."},
+{h:"24 Tage, 24 kleine Geheimnisse. Ich habe etwas vorbereitet, doch den Weg musst du selbst finden. Dein erstes Ziel ist ein Ort, an dem du nachts die Welt vergisst und morgens wieder in ihr aufwachst.",t:T("Dort schläfst du nachts und wachst morgens auf.","Schau unter dem Kopfkissen oder unter dem Bett nach."),l:"Das Bett – Versteck: Unter dem Kopfkissen oder unter dem Bett.",s:"Neben dir einzuschlafen und aufzuwachen ist einfach das Schönste."},
+{h:"Ein Geheimnis steckt zwischen Geschichten. Suche das Buch, das schon seit Jahrzehnten bei mir liegt, aber nie gelesen wurde.\n\nHinweise: Weiß, dick, lag lange auf der Couch.",t:T("Achte auf die drei Merkmale: weiß, dick und lag lange auf der Couch.","Schau im Bücherregal nach und blättere zwischen den Seiten."),l:"Das richtige Buch finden (weiß, dick, lag lange auf der Couch) – Versteck: Im Bücherregal zwischen den Seiten.",s:"Mit dir ist jedes Kapitel im Leben ein echtes Highlight."},
+{h:"Ich bin ein Ort, an dem man sich frisch macht. Wasser spielt hier eine große Rolle.",t:T("Hier fließt warmes Wasser zum Frischmachen.","Schau in der Dusche nach."),l:"Dusche.",s:"Manche Dinge muss man erst zusammensetzen, damit das Gesamtbild stimmt – so wie uns."},
+{h:"Ein Schatz liegt verborgen, doch nicht in einem Haus. Wo die Luft frisch ist und der Himmel dein Dach ist, wartet deine nächste Überraschung.",t:T("Es ist draußen an der frischen Luft, nicht drinnen.","Geh vor die Tür in den Garten."),l:"Im Garten – Versteck: Vor der Tür im Garten.",s:"Selbst an kalten Tagen wärmst du mir einfach das Herz."},
+{h:"Jeder Buchstabe ist um einen Platz verrutscht. Bring ihn zurück an seinen ursprünglichen Platz:\n\nSPCJM",t:T("Im Alphabet folgt nach dem gesuchten Buchstaben jeweils der angezeigte Buchstabe (z.B. A -> B).","S wird zu R, P wird zu O, C wird zu B, J wird zu I, M wird zu N."),l:"ROBIN – Versteck: Bei Robin.",s:"Rätsel geknackt! Auf dich kann man sich einfach immer verlassen."},
+{h:"Nicht jeder Helfer trägt eine Weihnachtsmannmütze. Einer meiner Komplizen kennt dich gut und wartet schon auf deinen Besuch.\n\n• Die Person kennt dich länger als ich\n• Die Person hat 4 Kinder\n• Sie hat heute eine Überraschung für dich.",t:T("Es ist eine vertraute Person aus deinem engsten Familienkreis.","Deine Mutter hat 4 Kinder und kennt dich schon dein ganzes Leben."),l:"Deine Mutter – Versteck: Direkt bei deiner Mutter.",s:"Danke, dass ich dich kennenlernen durfte – du bist etwas ganz Besonderes."},
+{h:"Du hast Menschen getroffen, Erinnerungen wiedergefunden und jeden Tag einen kleinen Teil des Weihnachtssterns entdeckt. Doch ein Stern braucht einen Ort, an dem er leuchten kann. Dort, wo wir Weihnachten feiern, wo Lichter funkeln und Geschenke warten, liegt dein letzter Schatz. Finde den Ort, an dem unser Weihnachtszauber heute zusammenkommt.",t:T("Dort stehen die Lichter und die Geschenke zum Fest.","Schau unter dem Weihnachtsbaum oder an einem besonders schön dekorierten Platz."),l:"Der Weihnachtsbaum – Versteck: Ein großes Geschenk unter dem Weihnachtsbaum oder einem besonders schön dekorierten Platz.",s:"Frohe Weihnachten, mein Schatz! Du bist das schönste Geschenk in meinem Leben."},
+{h:"Hier beginnt dein kleiner Weg zu mir. Dort, wo man normalerweise ankommt, bevor man mein Reich betritt.",t:T("Es ist der erste Ort, wenn man ankommt.","Schau an der Haustür bzw. im Eingangsbereich nach."),l:"Haustür / Eingangsbereich.",s:"Egal wie lang der Weg war – wenn ich bei dir ankomme, bin ich zu Hause."},
+{h:"Hier werden Schuhe ausgezogen und Jacken abgelegt. Dein nächster Hinweis wartet dort, wo der Alltag beginnt.",t:T("Hier hängen Jacken und stehen Schuhe.","Schau an der Garderobe nach."),l:"Garderobe.",s:"Selbst den ganz normalen Alltag machst du für mich besonders."},
+{h:"Ich bin weich, bequem und perfekt für gemütliche Abende. Wo man sich fallen lässt, wartet etwas auf dich.",t:T("Hier macht man es sich abends gemütlich.","Schau auf oder am Sofa nach."),l:"Sofa.",s:"Gemütliche Abende auf dem Sofa mit dir sind unbezahlbar."},
+{h:"Ich halte Dinge kalt, obwohl ich selbst nicht friere. Schau dort nach, wo Essen auf dich wartet.",t:T("Es kühlt Lebensmittel und Getränke.","Schau im Kühlschrank nach."),l:"Kühlschrank.",s:"Cooler Typ, noch heißere Gefühle für dich!"},
+{h:"Hier wird es warm, wenn draußen alles kalt ist. Such dort, wo man sich gerne aufwärmt.",t:T("Spendet Wärme an kalten Tagen.","Schau an der Heizung oder beim Ofen nach."),l:"Heizung / Ofen.",s:"Du bist mein Lieblingsplatz zum Aufwärmen."},
+{h:"Ich zeige dir jeden Tag dein Spiegelbild. Heute zeige ich dir vielleicht noch etwas anderes.",t:T("Dort schaust du hinein, um dich selbst zu sehen.","Schau am Badezimmerspiegel nach."),l:"Badezimmerspiegel.",s:"Jedes Mal, wenn ich dich ansehe, freue ich mich aufs Neue."},
+{h:"Ich bin der Ort, an dem man Dinge aufbewahrt, die man nicht jeden Tag braucht.",t:T("Hier lagern Sachen für selteneren Gebrauch.","Schau im Abstellraum oder in einem Schrank nach."),l:"Abstellraum / Schrank.",s:"Dich möchte ich nie verstauen – du gehörst direkt in meinen Alltag."},
+{h:"Wenn du aus dem Fenster schaust, siehst du vielleicht deinen nächsten Hinweis schon fast.",t:T("Blick nach draußen durch die Scheibe.","Schau am Fenster oder auf der Fensterbank nach."),l:"Fenster / Fensterbank.",s:"Ausblicke sind schön – aber der beste Blick ist immer zu dir."},
+{h:"Hier entstehen die leckersten Dinge. Manchmal riecht es nach Kaffee, manchmal nach Plätzchen. Wenn du heute etwas Süßes suchst, bist du hier richtig.",t:T("Dort wird gekocht, gebacken oder Kaffee gemacht.","Schau in der Küche – zum Beispiel in der Keksdose oder im Küchenschrank."),l:"Küche – Versteck: In der Keksdose oder im Küchenschrank.",s:"Süßer als jedes Plätzchen: dein Lächeln."},
+{h:"A = 1, B = 2, C = 3 und so weiter.\nEntschlüssele:\n20 – 9 – 19 – 3 – 8",t:T("20 = T, 9 = I, 19 = S, 3 = C, 8 = H -> ergibt TISCH.","Das Ziel ist mein Schreibtisch."),l:"Tisch – Ziel: Mein Schreibtisch.",s:"Du knackst einfach jedes Rätsel – und mein Herz gleich mit."},
+{h:"Lies die ersten Buchstaben:\nMorgens beginnt hier der Tag.\nAn diesem Ort riecht es nach Kaffee.\nManchmal gibt es Kuchen.\nAchte auf die kleine Überraschung.",t:T("Nimm jeweils den Anfangsbuchstaben der vier Zeilen.","M-A-M-A ergibt MAMA – die Überraschung ist bei ihrer Mutter."),l:"MAMA – Geschenk: Bei ihrer Mutter.",s:"Danke für all die schönen Momente, die wir teilen."},
+{h:"Ich bin jemand, mit dem du nicht verwandt bist, aber der trotzdem zu deinem Leben gehört. Wir kennen uns schon länger und haben gemeinsam viel erlebt. Ich bin mit deinem Freund eng verwandt.",t:T("Eng verwandt mit deinem Freund, aber nicht mit dir.","Es ist meine Schwester."),l:"Meine Schwester.",s:"Fast geschafft – morgen ist Heiligabend, und ich freue mich so auf dich!"},
+{h:"Du hast viele Menschen getroffen, Erinnerungen wiedergefunden und jeden Tag einen kleinen Teil des Weihnachtssterns entdeckt. Doch eine Person hat die ganze Zeit alles organisiert. Sie kennt dich hoffentlich ziemlich gut und hat noch eine letzte Überraschung für dich.",t:T("Wer hat den Kalender, die Rätsel und die Überraschungen für dich vorbereitet?","Die letzte Person bin ich selbst."),l:"Ich (dein Freund).",s:"Frohe Weihnachten, mein Schatz! Danke für alles, was wir zusammen haben – du bist mein größtes Geschenk."}
+].map((d,i)=>({...d,n:i+1,date:"2026-12-"+String(i+1).padStart(2,"0")}));
+
+// ===== HILFSFUNKTIONEN / STATE =====
+const $ = s=>document.querySelector(s);
+const store = {
+  get(k,def){try{return JSON.parse(localStorage.getItem(k))??def}catch(e){return def}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let admin = new URLSearchParams(location.search).get("test")==="true";
+// Im Admin-/Testmodus startet der Fortschritt leer und wird NICHT gespeichert
+let solved = admin ? [] : store.get("adv_solved",[]);
+const isOpen = d => admin || new Date() >= new Date(d.date+"T00:00:00");
+// Eigene (im Admin-Editor gespeicherte) Änderungen überlagern die Standardwerte
+let custom=store.get("adv_custom_doors",{});
+let DOORS=[];
+function applyCustom(){DOORS=DEFAULT_DOORS.map(d=>({...d,...(custom[d.n]||{})}))}
+applyCustom();
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ===== LICHTERKETTE =====
+$("#lights").innerHTML = "<i></i>".repeat(Math.min(24,Math.floor(innerWidth/45)));
+
+// ===== KALENDER-GRID =====
+function render(){
+  $("#grid").innerHTML="";
+  DOORS.forEach(d=>{
+    const b=document.createElement("button");
+    b.className="door"+(isOpen(d)?"":" locked");
+    b.innerHTML=d.n+(solved.includes(d.n)?'<span class="stamp">♥ Erledigt</span>':"");
+    b.onclick=()=>{ if(!isOpen(d)){b.classList.add("shake");setTimeout(()=>b.classList.remove("shake"),400);return;} openLetter(d); };
+    $("#grid").appendChild(b);
+  });
+}
+
+// ===== BRIEF-MODAL =====
+function openLetter(d){
+  const m=$("#modal"), L=$("#letter"), done=solved.includes(d.n);
+  // Rätsel + optionales Rätselbild + Spruch des Tages
+  L.innerHTML=`<h2>Türchen ${d.n}</h2><div class="hint">${esc(d.h)}</div>`+
+        `<div id="sp">${done?spruchHTML(d):""}</div>`+
+    `<button class="pri big" id="found" ${done?"disabled":""}>${done?"♥ Geschenk gefunden":"Geschenk gefunden"}</button>`+
+    creatorHTML(d);
+  // Brief-Animation neu starten
+  m.classList.remove("open");void m.offsetWidth;m.classList.add("open");
+  document.querySelectorAll(".flap,.letter").forEach(e=>{e.style.animation="none";void e.offsetWidth;e.style.animation=""});
+  $("#found").onclick=function(){
+    if(solved.includes(d.n))return; // schon erledigt: kein erneutes Konfetti
+    solved.push(d.n);
+    if(!admin)store.set("adv_solved",solved); // Admin-Modus: nichts speichern
+    render();
+    $("#sp").innerHTML=spruchHTML(d);
+    this.disabled=true;this.textContent="♥ Geschenk gefunden";
+    party();
+  };
+  bindCreator(d);
+}
+const spruchHTML=d=>`<p class="spruch">„${esc(d.s)}“</p>`;
+// Tipps und Lösung: getrennte Bereiche, beide per Creator-Code
+function secContent(d,k){
+  return k==="t"?`<p>${d.t.map(esc).join("<br>")}</p>`:`<p><b>Lösung:</b> ${esc(d.l)}</p>`;
+}
+function creatorHTML(d){
+  const ok=store.get("adv_creator",false);
+  const sec=(k,t)=>`<details><summary>${t}</summary><div data-k="${k}">`+(ok?secContent(d,k):
+    `<div class="row"><input type="password" placeholder="Code"><button class="pri">OK</button></div><p class="err"></p>`)+`</div></details>`;
+  return sec("t","Tipps (Creator-Code)")+sec("l","Lösung (Creator-Code)");
+}
+function bindCreator(d){
+  document.querySelectorAll("#letter [data-k]").forEach(box=>{
+    const b=box.querySelector("button");if(!b)return;
+    b.onclick=()=>{
+      if(box.querySelector("input").value===CREATOR_SECRET_CODE){
+        store.set("adv_creator",true); // im Browser merken
+        document.querySelectorAll("#letter [data-k]").forEach(x=>x.innerHTML=secContent(d,x.dataset.k));
+      } else box.querySelector(".err").textContent="Falscher Code.";
+    };
+  });
+}
+const closeM=()=>$("#modal").classList.remove("open");
+$("#close").onclick=closeM;
+$("#modal").onclick=e=>{if(e.target.id==="modal")closeM()};
+document.onkeydown=e=>{if(e.key==="Escape")closeM()};
+
+// ===== KONFETTI (eigenes Canvas: Herzen, Sterne, Punkte – ohne Bibliothek) =====
+const cv=$("#conf"),cx=cv.getContext("2d");let parts=[],running=false;
+function fit(){cv.width=innerWidth;cv.height=innerHeight}fit();addEventListener("resize",fit);
+function heart(c,s){c.beginPath();c.moveTo(0,s*.35);c.bezierCurveTo(-s,-s*.3,-s*.5,-s,0,-s*.4);c.bezierCurveTo(s*.5,-s,s,-s*.3,0,s*.35);c.fill()}
+function star(c,s){c.beginPath();for(let i=0;i<10;i++){const r=i%2?s*.45:s,a=i*Math.PI/5-Math.PI/2;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill()}
+function party(){
+  const cols=["#e98aab","#f8c8d8","#ff7aa8","#d4af37","#ffe08a","#ffffff"],n=innerWidth<600?90:150;
+  for(let i=0;i<n;i++){
+    const fromLeft=i%2,ang=(fromLeft?-60:-120)*Math.PI/180+(Math.random()-.5)*.9,sp=9+Math.random()*10;
+    parts.push({x:fromLeft?0:cv.width,y:cv.height*.85,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,
+      s:6+Math.random()*9,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[i%cols.length],
+      k:["heart","star","dot"][i%3==0?0:i%3==1?1:2],life:0});
+  }
+  if(!running){running=true;requestAnimationFrame(tick)}
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.life<220&&p.y<cv.height+30);
+  parts.forEach(p=>{
+    p.life++;p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.globalAlpha=Math.min(1,(220-p.life)/60);cx.fillStyle=p.c;
+    if(p.k==="heart")heart(cx,p.s);else if(p.k==="star")star(cx,p.s);else{cx.beginPath();cx.arc(0,0,p.s*.35,0,7);cx.fill()}
+    cx.restore();
+  });
+  if(parts.length)requestAnimationFrame(tick);else{running=false;cx.clearRect(0,0,cv.width,cv.height)}
+}
+
+// ===== ADMIN =====
+$("#adminBtn").onclick=()=>{
+  if(prompt("Admin-Code:")===ADMIN_TEST_CODE){admin=true;solved=[];render();updateAdmin();}
+};
+
+// ===== SCHNEEFALL (Handy: weniger Flocken) =====
+(function(){
+  const c=$("#snow"),x=c.getContext("2d");let W,H,f=[];
+  const N=innerWidth<600?35:80;
+  const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight};size();addEventListener("resize",size);
+  for(let i=0;i<N;i++)f.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.5+1,v:Math.random()*.8+.4,o:Math.random()*Math.PI*2});
+  (function loop(){
+    x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.85)";
+    f.forEach(p=>{p.y+=p.v;p.o+=.01;p.x+=Math.sin(p.o)*.4;if(p.y>H){p.y=-5;p.x=Math.random()*W}
+      x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});
+    requestAnimationFrame(loop);
+  })();
+})();
+
+// ===== ADMIN-PANEL =====
+const bar=$("#adminbar"),ed=$("#editor");
+bar.innerHTML='<b>ADMIN</b><button data-a="reset">Fortschritt zurücksetzen</button><button data-a="edit">Türchen bearbeiten</button><button data-a="resetall">Alle Änderungen zurücksetzen</button><button data-a="exit">Admin-Modus beenden</button>';
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2800)}
+function setBar(){document.documentElement.style.setProperty("--bar",(admin?bar.offsetHeight:0)+"px")}
+function updateAdmin(){bar.classList.toggle("on",admin);setBar()}
+addEventListener("resize",setBar);
+bar.onclick=e=>{
+  const a=e.target.dataset.a;if(!a)return;
+  if(a==="reset"){ // a) Fortschritt + gespeicherte Test-Daten löschen
+    if(!confirm("Gespeicherten Fortschritt wirklich löschen?"))return;
+    try{localStorage.removeItem("adv_solved");localStorage.removeItem("adv_creator")}catch(x){}
+    solved=[];closeM();render();toast("Fortschritt zurückgesetzt – 0 von 24 Türchen erledigt ✔");
+  }
+  if(a==="edit")openEd();
+  if(a==="resetall"){ // c) Bearbeitungen verwerfen
+    if(!confirm("Alle bearbeiteten Türchen auf die Standardwerte zurücksetzen?"))return;
+    try{localStorage.removeItem("adv_custom_doors")}catch(x){}
+    custom={};applyCustom();closeM();render();toast("Alle Änderungen zurückgesetzt ✔");
+  }
+  if(a==="exit"){ // d) zurück zur normalen Ansicht
+    admin=false;solved=store.get("adv_solved",[]);
+    try{if(/test/.test(location.search))history.replaceState(null,"",location.pathname)}catch(x){}
+    closeM();ed.classList.remove("open");render();updateAdmin();toast("Admin-Modus beendet");
+  }
+};
+// b) Editor
+const strip=t=>String(t||"").replace(/^Tipp \d: ?/,"");
+$("#edBox").innerHTML=`<h2 style="margin:0;color:var(--deep);font-weight:normal">Türchen bearbeiten</h2>
+<label>Türchen<select id="edN">${DEFAULT_DOORS.map(d=>`<option value="${d.n}">Türchen ${d.n}</option>`).join("")}</select></label>
+<label>Rätseltext (Hinweis)<textarea id="edH" rows="5"></textarea></label>
+<label>Tipp 1<input id="edT1"></label><label>Tipp 2<input id="edT2"></label>
+<label>Lösung<input id="edL"></label>
+<label>Süße Nachricht / Spruch des Tages<textarea id="edS" rows="3"></textarea></label>
+<div class="row"><button class="pri" id="edSave">Speichern</button><button class="pri" id="edExp">Code exportieren</button><button class="pri" id="edX" style="background:var(--silver);color:var(--ink)">Schließen</button></div>
+<div id="edOut" style="display:none"><p style="font-size:.85rem">Speichere zuerst. Ersetze in deiner HTML-Datei das Array hinter <code>const DEFAULT_DOORS =</code> (bis vor <code>.map(</code>) durch diesen Code:</p>
+<textarea id="edOutTa" rows="8" readonly></textarea><button class="pri" id="edCopy" style="margin-top:8px">Kopieren</button></div>`;
+function loadEd(){
+  const d=DOORS[$("#edN").value-1];
+  $("#edH").value=d.h;$("#edT1").value=strip(d.t[0]);$("#edT2").value=strip(d.t[1]);$("#edL").value=d.l;$("#edS").value=d.s;
+}
+function openEd(){$("#edOut").style.display="none";loadEd();ed.classList.add("open")}
+$("#edN").onchange=loadEd;
+$("#edX").onclick=()=>ed.classList.remove("open");
+$("#edSave").onclick=()=>{
+  const n=+$("#edN").value;
+  custom[n]={h:$("#edH").value,t:["Tipp 1: "+$("#edT1").value.trim(),"Tipp 2: "+$("#edT2").value.trim()],l:$("#edL").value.trim(),s:$("#edS").value.trim()};
+  store.set("adv_custom_doors",custom); // auch im normalen Modus aktiv
+  applyCustom();render();toast("Türchen "+n+" gespeichert ✔");
+};
+$("#edExp").onclick=()=>{
+  const arr=DOORS.map(d=>{const o={h:d.h};o.t=d.t;o.l=d.l;o.s=d.s;return o});
+  $("#edOutTa").value="[\n"+arr.map(o=>JSON.stringify(o)).join(",\n")+"\n]";
+  $("#edOut").style.display="block";
+};
+$("#edCopy").onclick=async()=>{
+  const ta=$("#edOutTa");ta.select();
+  try{await navigator.clipboard.writeText(ta.value)}catch(e){document.execCommand("copy")}
+  toast("Code kopiert ✔");
+};
+
+render();updateAdmin();
+</script>
+</body>
+</html>
